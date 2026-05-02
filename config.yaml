@@ -1,0 +1,79 @@
+# AI Image Sorting Configuration
+
+# Input/Output
+source_dir: null          # Must be provided via CLI or here
+output_dir: null          # null = selected_photoes/ inside source_dir
+copy_mode: false          # false=move, true=copy
+dry_run: false
+
+# Supported image formats
+supported_extensions:
+  - .jpg
+  - .jpeg
+  - .png
+  - .tiff
+  - .tif
+  - .heic
+  - .webp
+  - .bmp
+
+# Embedding Model
+embedding_model: clip-large     # clip       = ViT-B-32 (faster, CPU-friendly, 512-dim)
+                          # clip-large = ViT-L-14 (better quality, GPU recommended, 768-dim)
+
+# Clustering (DBSCAN)
+dbscan_eps: 0.06          # Max cosine distance to consider "similar"
+                          # 0.05 = near-identical frames only
+                          # 0.10 = same pose, minor reframe (good for photo shoots)
+                          # 0.20 = same scene, broader variation
+                          # 0.30 = loose (groups entire sessions together)
+dbscan_min_samples: 2     # Min photos to form a cluster
+
+# Selection
+max_per_cluster: 1        # Max photos to select from each cluster
+diversity_threshold: 0.10 # Min cosine distance between selected photos
+
+# Scoring Weights (must sum to 1.0)
+score_weights:
+  sharpness: 0.15
+  composition: 0.25
+  brisque: 0.35
+  exposure: 0.25
+
+# Analysis Performance
+max_image_dimension: 2048 # Resize to this max for analysis (not output)
+
+# Logging
+log_level: INFO           # DEBUG, INFO, WARNING, ERROR
+log_file: null            # null = stderr only
+
+# Reporting
+report_path: null         # null = no file, or path to write JSON report
+
+# Pre-filtering (runs BEFORE expensive CLIP embedding — saves compute on large batches)
+pre_filter:
+  blur:
+    enabled: false        # Hard-reject images below Laplacian variance threshold.
+                          # Catches motion blur (shake) and out-of-focus shots early.
+    threshold: 100.0      # Raw Laplacian variance. Typical values:
+                          #   < 50  = severely blurred / heavily shaken
+                          #   100   = moderately soft (recommended cutoff)
+                          #   200   = only sharp images pass
+
+  eye_detection:
+    enabled: false        # Prefer photos where more faces have open eyes.
+                          # In each cluster, images with more open eyes rank higher.
+                          # Hard-rejects photos where faces are detected but all eyes
+                          # are confirmed closed — requires: pip install mediapipe
+                          # Without mediapipe: counts open eyes via Haar cascade for
+                          # cluster ranking but never hard-rejects uncertain cases.
+                          # Images with no detected faces always pass through.
+                          # Profile faces and sunglasses → uncertain → pass.
+    eye_open_threshold: 0.3   # MediaPipe: probability below this = closed eye.
+                              # Both eyes in every face must be below this to reject.
+    face_scale_factor: 1.1    # Haar fallback: detection pyramid scale
+    face_min_neighbors: 5     # Haar: higher = fewer false face detections
+    face_min_size:            # Haar: minimum face size to consider (pixels)
+      - 30
+      - 30
+    eye_min_neighbors: 10     # Haar: higher = stricter open-eye confirmation

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(python -c \"import cv2; print\\(cv2.__version__\\); data_path = cv2.data.haarcascades; print\\(data_path\\); import os; print\\([f for f in os.listdir\\(data_path\\) if 'face' in f or 'eye' in f]\\)\")"
+    ]
+  }
+}
